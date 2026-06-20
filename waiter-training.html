@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Школа официанта</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a1a; min-height: 100vh; }
+.app { max-width: 520px; margin: 0 auto; padding: 1rem; }
+.screen { display: none; }
+.screen.active { display: block; }
+
+.hero { text-align: center; padding: 2rem 1rem; }
+.hero-emoji { font-size: 60px; margin-bottom: 1rem; }
+.hero h1 { font-size: 26px; font-weight: 600; margin-bottom: 0.5rem; }
+.hero p { font-size: 15px; color: #666; margin-bottom: 1.5rem; }
+
+.xp-label { font-size: 13px; color: #888; margin-bottom: 4px; }
+.xp-bar-wrap { background: #e0e0e0; border-radius: 99px; height: 10px; margin-bottom: 2rem; overflow: hidden; }
+.xp-bar { height: 100%; background: #1D9E75; border-radius: 99px; transition: width 0.6s ease; }
+
+.stat-row { display: flex; gap: 10px; margin-bottom: 1.5rem; }
+.stat { flex: 1; background: #fff; border-radius: 12px; border: 1px solid #eee; padding: 12px; text-align: center; }
+.stat-num { font-size: 22px; font-weight: 600; }
+.stat-lbl { font-size: 11px; color: #888; margin-top: 2px; }
+
+.modules-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 2rem; }
+.mod-card { background: #fff; border: 1.5px solid #eee; border-radius: 14px; padding: 1rem; cursor: pointer; text-align: center; transition: all 0.2s; }
+.mod-card:hover:not(.locked) { border-color: #1D9E75; transform: translateY(-2px); box-shadow: 0 4px 16px rgba(29,158,117,0.1); }
+.mod-card.locked { opacity: 0.45; cursor: not-allowed; }
+.mod-card.done { border-color: #1D9E75; background: #f0fdf8; }
+.mod-icon { font-size: 30px; margin-bottom: 0.5rem; }
+.mod-title { font-size: 13px; font-weight: 600; }
+.mod-stars { font-size: 12px; color: #EF9F27; margin-top: 4px; min-height: 18px; }
+.mod-badge { display: inline-block; font-size: 10px; padding: 3px 10px; border-radius: 99px; margin-top: 6px; font-weight: 500; }
+.badge-done { background: #dcfce7; color: #14532d; }
+.badge-lock { background: #f3f4f6; color: #9ca3af; }
+.badge-open { background: #dbeafe; color: #1e3a8a; }
+
+.lesson-header { display: flex; align-items: center; gap: 10px; margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid #eee; }
+.back-btn { background: none; border: 1px solid #ddd; border-radius: 8px; padding: 6px 14px; font-size: 13px; cursor: pointer; color: #555; }
+.back-btn:hover { background: #f5f5f5; }
+.lesson-title { font-size: 17px; font-weight: 600; }
+.lesson-emoji { font-size: 22px; }
+
+.progress-dots { display: flex; gap: 6px; margin-bottom: 1.5rem; align-items: center; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #e0e0e0; transition: all 0.3s; }
+.dot.active { background: #1D9E75; width: 20px; border-radius: 4px; }
+.dot.done-dot { background: #1D9E75; }
+
+.card-learn { background: #fff; border: 1px solid #eee; border-radius: 14px; padding: 1.25rem; margin-bottom: 1rem; }
+.rule-block { margin-bottom: 1rem; }
+.rule-block:last-child { margin-bottom: 0; }
+.card-label { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+.card-rule { font-size: 14px; color: #333; line-height: 1.65; }
+.card-quote { font-size: 14px; font-style: italic; color: #0F6E56; background: #f0fdf8; border-left: 3px solid #1D9E75; border-radius: 0 8px 8px 0; padding: 10px 14px; margin-top: 10px; line-height: 1.6; }
+.card-tip { display: flex; gap: 8px; background: #fffbeb; border-radius: 8px; padding: 10px 12px; margin-top: 10px; }
+.card-tip-text { font-size: 12px; color: #92400e; line-height: 1.5; }
+.rule-divider { border: none; border-top: 1px solid #f0f0f0; margin: 1rem 0; }
+
+.quiz-q { font-size: 15px; font-weight: 600; color: #1a1a1a; margin-bottom: 1.25rem; line-height: 1.5; }
+.quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt { background: #fff; border: 1.5px solid #e0e0e0; border-radius: 10px; padding: 12px 14px; font-size: 14px; cursor: pointer; color: #333; text-align: left; transition: all 0.2s; font-family: inherit; }
+.quiz-opt:hover:not(:disabled) { background: #f0fdf8; border-color: #1D9E75; }
+.quiz-opt.correct { border-color: #1D9E75; background: #f0fdf8; color: #0F6E56; font-weight: 500; }
+.quiz-opt.wrong { border-color: #dc2626; background: #fef2f2; color: #7f1d1d; }
+.quiz-opt:disabled { cursor: not-allowed; }
+
+.feedback { padding: 12px 14px; border-radius: 10px; margin-top: 12px; font-size: 13px; line-height: 1.5; }
+.feedback.good { background: #f0fdf8; color: #0F6E56; border: 1px solid #a7f3d0; }
+.feedback.bad { background: #fef2f2; color: #7f1d1d; border: 1px solid #fecaca; }
+
+.nav-btns { display: flex; gap: 10px; margin-top: 1.25rem; }
+.btn-primary { background: #1D9E75; color: #fff; border: none; border-radius: 10px; padding: 12px 20px; font-size: 14px; cursor: pointer; font-weight: 600; flex: 1; font-family: inherit; transition: background 0.2s; }
+.btn-primary:hover { background: #0F6E56; }
+
+.complete-card { text-align: center; padding: 2rem 1rem; background: #fff; border-radius: 16px; border: 1px solid #eee; }
+.complete-emoji { font-size: 56px; margin-bottom: 1rem; }
+.complete-title { font-size: 22px; font-weight: 600; margin-bottom: 0.5rem; }
+.stars-row { font-size: 32px; margin: 1rem 0; }
+.complete-score { font-size: 14px; color: #666; margin-bottom: 1.5rem; }
+.xp-gained { display: inline-block; background: #f0fdf8; color: #0F6E56; font-size: 13px; font-weight: 600; padding: 6px 16px; border-radius: 99px; margin-bottom: 1.5rem; }
+
+@media (max-width: 380px) {
+  .modules-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mod-card { padding: 0.75rem 0.5rem; }
+  .stat-row { gap: 6px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<div id="home" class="screen active">
+  <div class="hero">
+    <div class="hero-emoji">👨‍🍳</div>
+    <h1>Школа официанта</h1>
+    <p>Пройди 5 уроков и стань профессионалом!</p>
+    <div class="xp-label">Опыт: <span id="xp-num">0</span> / 500</div>
+    <div class="xp-bar-wrap"><div class="xp-bar" id="xp-bar" style="width:0%"></div></div>
+  </div>
+  <div class="stat-row">
+    <div class="stat"><div class="stat-num" id="done-count">0</div><div class="stat-lbl">Уроков пройдено</div></div>
+    <div class="stat"><div class="stat-num" id="star-count">⭐ 0</div><div class="stat-lbl">Звёзд получено</div></div>
+    <div class="stat"><div class="stat-num" id="streak-count">🔥 0</div><div class="stat-lbl">Правильных подряд</div></div>
+  </div>
+  <div class="modules-grid" id="modules-grid"></div>
+</div>
+
+<div id="lesson" class="screen">
+  <div class="lesson-header">
+    <button class="back-btn" onclick="goHome()">← Назад</button>
+    <div class="lesson-emoji" id="lesson-emoji"></div>
+    <div class="lesson-title" id="lesson-title"></div>
+  </div>
+  <div class="progress-dots" id="progress-dots"></div>
+  <div id="lesson-body"></div>
+</div>
+
+<div id="complete" class="screen">
+  <div class="complete-card">
+    <div class="complete-emoji" id="comp-emoji">🎉</div>
+    <div class="complete-title" id="comp-title">Урок пройден!</div>
+    <div class="stars-row" id="comp-stars">⭐⭐⭐</div>
+    <div class="complete-score" id="comp-score"></div>
+    <div class="xp-gained" id="comp-xp">+100 опыта</div><br>
+    <button class="btn-primary" onclick="goHome()" style="max-width:240px; margin:0 auto; display:block;">← На главную</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+const state = { xp: 0, stars: 0, streak: 0, done: {}, scores: {} };
+
+const modules = [
+  {
+    id: 0, emoji: '🚪', title: 'Встреча гостей',
+    steps: [
+      { type: 'learn', rules: [
+        { label: '📌 Правило 1', text: 'Когда гости заходят — сделай шаг навстречу и улыбнись. Если несёшь посуду, поставь её и поприветствуй гостя.', tip: 'Игнорировать гостей — запрещено!' },
+        { label: '📌 Правило 2', text: 'Поприветствуй гостя фразой в зависимости от времени суток:', quote: '«Доброе утро / Добрый день / Добрый вечер!»' },
+        { label: '📌 Правило 3', text: 'Узнай о намерении гостя:', quote: '«Желаете сделать заказ с собой или расположиться за столиком?»' },
+      ]},
+      { type: 'learn', rules: [
+        { label: '📌 Столик', text: 'Если гость хочет сесть — узнай, сколько человек:', quote: '«К вам кто-нибудь ещё присоединится?»' },
+        { label: '📌 Выбор стола', text: 'Предложи подходящий столик и уточни:', quote: '«Этот столик вам подойдёт?»' },
+        { label: '📌 В холодный сезон', text: 'Предложи повесить одежду:', quote: '«Вы можете оставить верхнюю одежду на вешалках рядом со столом.»' },
+      ]},
+      { type: 'quiz', q: 'Гость зашёл в кафе. Что ты сделаешь ПЕРВЫМ?', opts: ['Продолжу нести посуду — не буду отвлекаться', 'Шагну навстречу и поприветствую с улыбкой', 'Крикну из-за стойки: «Садитесь куда хотите!»', 'Дам меню и уйду'], ans: 1, ok: 'Правильно! Всегда встречаем гостя лично и с улыбкой 😊', fail: 'Нет! Гость должен чувствовать себя желанным с первой секунды.' },
+      { type: 'quiz', q: 'Сейчас 19:30. Как ты поприветствуешь гостя?', opts: ['«Привет! Чего хочешь?»', '«Здравствуйте!»', '«Добрый вечер!»', '«Добрый день!»'], ans: 2, ok: 'Верно! Вечером говорим «Добрый вечер» 🌙', fail: 'Неточно. После 18:00 — «Добрый вечер».' },
+      { type: 'quiz', q: 'Гость хочет сесть за столик. Что ты спросишь?', opts: ['«Сколько вас будет?»', '«К вам кто-нибудь ещё присоединится?»', '«Один или двое?»', 'Ничего — просто покажу стол'], ans: 1, ok: 'Именно так — вежливо и по скрипту ✅', fail: 'Лучше использовать профессиональную фразу по стандарту.' },
+    ]
+  },
+  {
+    id: 1, emoji: '🍽️', title: 'Сервировка стола',
+    steps: [
+      { type: 'learn', rules: [
+        { label: '📌 После заказа', text: 'Как только заказ отправлен на кухню — сразу иди накрывать стол.' },
+        { label: '📌 Приборы', text: 'Возьми сервировочные салфетки (сеты) по числу гостей. В корзинку разложи полный комплект приборов.', tip: 'Сеты кладут открытой стороной к гостю — индивидуально для каждого.' },
+        { label: '📌 Тарелки', text: 'Если на столе будут общие блюда — возьми сервировочные тарелки. Корзинку с приборами ставь посередине стола или сбоку.' },
+      ]},
+      { type: 'learn', rules: [
+        { label: '📌 Десерты', text: 'К десертам — десертные ложки. К штруделю — нож и вилка тоже.', tip: 'Не забудь про нож к штруделю!' },
+        { label: '📌 Замена приборов', text: 'Если нужно заменить приборы — забери всю корзину и принеси новую с полным набором.' },
+        { label: '🚫 Запрещено', text: 'Никогда не выноси приборы поштучно, обёрнутые в салфетку! Это нарушение стандарта.' },
+      ]},
+      { type: 'quiz', q: 'Гость заказал штрудель. Какие приборы ты принесёшь?', opts: ['Только ложку', 'Только вилку', 'Десертную ложку, нож и вилку', 'Ничего — он сам возьмёт'], ans: 2, ok: 'Отлично! К штруделю — полный набор: ложка + нож + вилка 🍎', fail: 'К штруделю нужны нож, вилка И десертная ложка.' },
+      { type: 'quiz', q: 'Нужно заменить использованные приборы. Как ты это сделаешь?', opts: ['Принесу отдельно нож, потом вилку в салфетке', 'Заберу корзину и принесу новую с полным набором', 'Скажу гостю взять приборы самому', 'Добавлю приборы прямо к использованным'], ans: 1, ok: 'Правильно! Всегда меняем корзину целиком ✅', fail: 'Нельзя выносить приборы поштучно — это запрещено.' },
+    ]
+  },
+  {
+    id: 2, emoji: '🛎️', title: 'Вынос блюд',
+    steps: [
+      { type: 'learn', rules: [
+        { label: '📌 Сигнал', text: 'Когда блюдо готово — кухня и бар дают звонок. Иди сразу — не заставляй блюдо остывать!' },
+        { label: '📌 Как держать тарелку', text: 'Держи тарелку на ладони или пальцами снизу. Никогда не суй пальцы в еду!', tip: 'В крайнем случае большой палец можно держать сбоку, но не в тарелке.' },
+        { label: '📌 Стаканы и бокалы', text: 'Бокалы держи за ножку, стаканы — за нижнюю часть. Никогда не трогай ободок!' },
+      ]},
+      { type: 'learn', rules: [
+        { label: '📌 Подача', text: 'Все блюда выноси с открытой стороны гостя. Если нужно — обойди стол.', quote: 'Ставь блюда открытой рукой, как бы обнимая гостя.' },
+        { label: '📌 Озвучь блюдо', text: 'Называй название блюда при подаче. При раздельных счетах — ставь блюдо конкретному гостю.' },
+        { label: '📌 Приятного аппетита', text: 'Каждый раз, когда ставишь блюдо — желай гостю приятного аппетита!', tip: 'Каждый раз — не забывай!' },
+      ]},
+      { type: 'quiz', q: 'Как правильно держать тарелку при выносе?', opts: ['На ладони или снизу пальцами', 'Двумя руками, обхватив края', 'Засунув большой палец в тарелку для надёжности', 'Как удобно — главное не уронить'], ans: 0, ok: 'Верно! Ладонь снизу или пальцы по краю — и никогда в еду! ✅', fail: 'Пальцы в еду не суём! Тарелку держим на ладони или пальцами снизу.' },
+      { type: 'quiz', q: 'Ты поставил блюдо гостю. Что обязательно нужно сказать?', opts: ['Ничего, просто уйти', '«Приятного аппетита!»', '«Это был ваш заказ.»', '«Всё нормально?»'], ans: 1, ok: '«Приятного аппетита!» — это обязательно каждый раз 🍝', fail: 'Каждый раз при подаче говорим «Приятного аппетита!»' },
+      { type: 'quiz', q: 'С какой стороны подавать блюдо гостю?', opts: ['С любой, где удобнее', 'Только слева', 'С открытой стороны гостя', 'Сзади'], ans: 2, ok: 'Правильно! Всегда с открытой стороны ✅', fail: 'Блюда выносятся с открытой стороны гостя.' },
+    ]
+  },
+  {
+    id: 3, emoji: '🧹', title: 'Уборка стола',
+    steps: [
+      { type: 'learn', rules: [
+        { label: '📌 Не жди', text: 'Не дожидайся, пока гость сам отставит тарелку или сложит её в стопку. Убирай заблаговременно.' },
+        { label: '📌 Спроси разрешения', text: 'Перед тем как забрать тарелку, обязательно спроси:', quote: '«Могу ли я забрать тарелку?»' },
+        { label: '📌 Зачистка стола', text: 'Перед каждым новым блюдом — «зачистка стола»: убери грязные салфетки и использованные приборы.', tip: '«Зачистка» — это обязательная процедура перед каждой подачей.' },
+      ]},
+      { type: 'learn', rules: [
+        { label: '📌 После расчёта', text: 'После того как гости ушли — убери всю посуду на специальный стеллаж.' },
+        { label: '📌 Приборы', text: 'Корзинку с приборами верни на рабочую позицию. Чистые — в поддоны, грязные — на мойку.' },
+        { label: '📌 Протри стол', text: 'Возьми пульверизатор и тряпку. Протри сервировочные салфетки, стол, диваны и стулья от крошек.', tip: 'Салфетки, требующие стирки — сдай посуднице.' },
+      ]},
+      { type: 'quiz', q: 'Гость доел. Когда убирать тарелку?', opts: ['Только когда попросит', 'Когда он выйдет из-за стола', 'Не ждать — подойти и спросить разрешения убрать', 'После того как сложит тарелки в стопку'], ans: 2, ok: 'Правильно! Не ждём — подходим и вежливо спрашиваем ✅', fail: 'Не нужно ждать — убираем своевременно, предварительно спросив.' },
+      { type: 'quiz', q: 'Какую фразу говоришь перед тем как забрать тарелку?', opts: ['«Убираю!»', '«Вам не нужно?»', '«Могу ли я забрать тарелку?»', 'Ничего — просто берёшь'], ans: 2, ok: '«Могу ли я забрать тарелку?» — профессионально и вежливо ✅', fail: 'Всегда спрашивай разрешения: «Могу ли я забрать тарелку?»' },
+    ]
+  },
+  {
+    id: 4, emoji: '👋', title: 'Прощание с гостем',
+    steps: [
+      { type: 'learn', rules: [
+        { label: '📌 Личное прощание', text: 'Повернись к гостю лично. Прощание должно быть искренним — не формальным.' },
+        { label: '📌 Спроси о впечатлении', text: 'Обязательно поинтересуйся:', quote: '«Как вы провели вечер у нас?»' },
+        { label: '📌 Положительный ответ', text: 'Если гость доволен:', quote: '«Мы рады, что вам у нас понравилось! До свидания.»' },
+      ]},
+      { type: 'learn', rules: [
+        { label: '📌 Если есть замечания', text: 'Если гость недоволен — выясни что именно. Извинись и сообщи администратору.' },
+        { label: '📌 Альтернативная фраза', text: 'Можно использовать:', quote: '«Надеемся, что вам понравилось обслуживание.»' },
+        { label: '📌 При положительном ответе', text: 'Финальная фраза:', quote: '«Мы рады, что вы провели время у нас. Приходите ещё!»' },
+      ]},
+      { type: 'quiz', q: 'Гость уходит. Что ты должен сделать обязательно?', opts: ['Сказать «пока» и уйти за стойку', 'Лично поговорить с гостем о его впечатлении', 'Дать ему чек и не отвлекать', 'Ничего — он сам уйдёт'], ans: 1, ok: 'Верно! Прощание должно быть личным и искренним 💫', fail: 'Прощание — важная часть сервиса. Всегда подходи лично.' },
+      { type: 'quiz', q: 'Гость говорит, что всё было вкусно. Что ты ответишь?', opts: ['«Ладно, хорошо.»', '«Мы рады, что вам у нас понравилось! До свидания.»', '«Спасибо, приходите.»', 'Просто улыбнёшься и уйдёшь'], ans: 1, ok: 'Отлично! Именно так — тепло и по скрипту ✅', fail: 'Используй профессиональную фразу по стандарту.' },
+      { type: 'quiz', q: 'Гость говорит, что суп был холодным. Что делаешь?', opts: ['Скажешь: «Ну извините»', 'Выяснишь подробности, извинишься и сообщишь администратору', 'Объяснишь, что это не твоя вина', 'Промолчишь и уйдёшь'], ans: 1, ok: 'Правильно! Выясняем, извиняемся, сообщаем администратору ✅', fail: 'При негативном отзыве — выясни, извинись и сразу сообщи администратору.' },
+    ]
+  }
+];
+
+let curMod = null, curStep = 0, quizAnswered = false, correctCount = 0, totalQuiz = 0;
+
+function renderHome() {
+  document.getElementById('xp-num').textContent = state.xp;
+  document.getElementById('xp-bar').style.width = Math.min(state.xp / 5, 100) + '%';
+  document.getElementById('done-count').textContent = Object.keys(state.done).length;
+  document.getElementById('star-count').textContent = '⭐ ' + state.stars;
+  document.getElementById('streak-count').textContent = '🔥 ' + state.streak;
+  const grid = document.getElementById('modules-grid');
+  grid.innerHTML = '';
+  modules.forEach((m, i) => {
+    const unlocked = i === 0 || state.done[i - 1];
+    const done = !!state.done[m.id];
+    const sc = state.scores[m.id] || 0;
+    const div = document.createElement('div');
+    div.className = 'mod-card' + (done ? ' done' : '') + (!unlocked ? ' locked' : '');
+    const starsStr = done ? (sc >= 80 ? '⭐⭐⭐' : sc >= 50 ? '⭐⭐' : '⭐') : '';
+    const badgeClass = done ? 'badge-done' : !unlocked ? 'badge-lock' : 'badge-open';
+    const badgeText = done ? 'Пройдено' : !unlocked ? '🔒 Закрыт' : 'Начать';
+    div.innerHTML = `<div class="mod-icon">${m.emoji}</div><div class="mod-title">${m.title}</div><div class="mod-stars">${starsStr}</div><div class="mod-badge ${badgeClass}">${badgeText}</div>`;
+    if (unlocked) div.onclick = () => startLesson(m.id);
+    grid.appendChild(div);
+  });
+}
+
+function startLesson(id) {
+  curMod = modules[id];
+  curStep = 0;
+  correctCount = 0;
+  totalQuiz = 0;
+  showScreen('lesson');
+  document.getElementById('lesson-emoji').textContent = curMod.emoji;
+  document.getElementById('lesson-title').textContent = curMod.title;
+  renderStep();
+}
+
+function renderStep() {
+  const steps = curMod.steps;
+  const dots = document.getElementById('progress-dots');
+  dots.innerHTML = steps.map((s, i) => `<div class="dot ${i < curStep ? 'done-dot' : i === curStep ? 'active' : ''}"></div>`).join('');
+  if (curStep >= steps.length) { showComplete(); return; }
+  const step = steps[curStep];
+  const body = document.getElementById('lesson-body');
+  quizAnswered = false;
+
+  if (step.type === 'learn') {
+    body.innerHTML = `<div class="card-learn">
+      ${step.rules.map((r, ri) => `
+        <div class="rule-block">
+          <div class="card-label">${r.label}</div>
+          <div class="card-rule">${r.text}</div>
+          ${r.quote ? `<div class="card-quote">${r.quote}</div>` : ''}
+          ${r.tip ? `<div class="card-tip"><span>💡</span><span class="card-tip-text">${r.tip}</span></div>` : ''}
+        </div>
+        ${ri < step.rules.length - 1 ? '<hr class="rule-divider">' : ''}
+      `).join('')}
+    </div>
+    <div class="nav-btns"><button class="btn-primary" onclick="nextStep()">Понятно, дальше →</button></div>`;
+  } else {
+    totalQuiz++;
+    body.innerHTML = `<div class="card-learn">
+      <div class="card-label">❓ Вопрос ${curStep - curMod.steps.filter((s,si)=>si<curStep&&s.type==='learn').length + 1}</div>
+      <div class="quiz-q">${step.q}</div>
+      <div class="quiz-opts">${step.opts.map((o, i) => `<button class="quiz-opt" id="opt${i}" onclick="answer(${i})">${o}</button>`).join('')}</div>
+      <div id="feedback"></div>
+    </div>
+    <div class="nav-btns" id="quiz-nav" style="display:none"><button class="btn-primary" onclick="nextStep()">Следующий →</button></div>`;
+  }
+}
+
+function answer(i) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  const step = curMod.steps[curStep];
+  document.querySelectorAll('.quiz-opt').forEach(b => b.disabled = true);
+  if (i === step.ans) {
+    document.getElementById('opt' + i).classList.add('correct');
+    document.getElementById('feedback').innerHTML = `<div class="feedback good">✅ ${step.ok}</div>`;
+    state.xp += 50;
+    state.streak++;
+    correctCount++;
+  } else {
+    document.getElementById('opt' + i).classList.add('wrong');
+    document.getElementById('opt' + step.ans).classList.add('correct');
+    document.getElementById('feedback').innerHTML = `<div class="feedback bad">❌ ${step.fail}</div>`;
+    state.streak = 0;
+  }
+  document.getElementById('quiz-nav').style.display = 'flex';
+  renderHome();
+}
+
+function nextStep() { curStep++; renderStep(); }
+
+function showComplete() {
+  showScreen('complete');
+  const pct = totalQuiz > 0 ? Math.round(correctCount / totalQuiz * 100) : 100;
+  const stars = pct >= 80 ? 3 : pct >= 50 ? 2 : 1;
+  const xpGain = correctCount * 50;
+  state.done[curMod.id] = true;
+  const prev = state.scores[curMod.id] || 0;
+  if (pct > prev) {
+    const prevStars = prev >= 80 ? 3 : prev >= 50 ? 2 : prev > 0 ? 1 : 0;
+    state.stars += stars - prevStars;
+    state.scores[curMod.id] = pct;
+  }
+  document.getElementById('comp-emoji').textContent = pct >= 80 ? '🏆' : pct >= 50 ? '👍' : '💪';
+  document.getElementById('comp-title').textContent = pct >= 80 ? 'Отличная работа!' : pct >= 50 ? 'Хорошее начало!' : 'Попробуй ещё раз!';
+  document.getElementById('comp-stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+  document.getElementById('comp-score').textContent = `Правильных: ${correctCount} из ${totalQuiz} (${pct}%)`;
+  document.getElementById('comp-xp').textContent = `+${xpGain} опыта`;
+  renderHome();
+}
+
+function goHome() { showScreen('home'); renderHome(); }
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+renderHome();
+</script>
+</body>
+</html>
